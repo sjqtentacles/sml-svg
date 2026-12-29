@@ -200,6 +200,62 @@ struct
              { width = 20, height = 20
              , els = [ S.Line { x1 = ~1.5, y1 = 0.25, x2 = 10.75, y2 = ~3.0
                               , attrs = [] } ] })
+
+      (* ---- input with no valid rendering ---- *)
+      val () = Harness.section "Invalid input"
+      fun invalid name thunk =
+        Harness.check name
+          ((ignore (thunk () : string); false) handle S.Invalid _ => true | _ => false)
+      fun valid name thunk =
+        Harness.check name ((ignore (thunk () : string); true) handle _ => false)
+      fun doc els = fn () => S.toString { width = 10, height = 10, els = els }
+      fun rect attrs = doc [S.Rect { x = 0.0, y = 0.0, width = 1.0, height = 1.0, attrs = attrs }]
+      fun circle attrs = doc [S.Circle { cx = 0.0, cy = 0.0, r = 1.0, attrs = attrs }]
+      fun line attrs = doc [S.Line { x1 = 0.0, y1 = 0.0, x2 = 1.0, y2 = 1.0, attrs = attrs }]
+      fun text (s, attrs) = doc [S.Text { x = 0.0, y = 0.0, text = s, attrs = attrs }]
+
+      val () = List.app (fn n => invalid ("rect repeats " ^ n) (rect [(n, "5")]))
+                        ["x", "y", "width", "height"]
+      val () = List.app (fn n => invalid ("circle repeats " ^ n) (circle [(n, "5")]))
+                        ["cx", "cy", "r"]
+      val () = List.app (fn n => invalid ("line repeats " ^ n) (line [(n, "5")]))
+                        ["x1", "y1", "x2", "y2"]
+      val () = List.app (fn n => invalid ("text repeats " ^ n) (text ("a", [(n, "5")])))
+                        ["x", "y"]
+      val () = invalid "a free-form name twice" (rect [("fill", "red"), ("rx", "1"), ("fill", "red")])
+      val () = invalid "inside a group"
+        (doc [S.Group [S.Circle { cx = 0.0, cy = 0.0, r = 1.0, attrs = [("r", "5")] }]])
+      val () = valid "names differing in case, and x on a circle"
+        (circle [("x", "1"), ("X", "2")])
+
+      val () = List.app (fn n => invalid ("name \"" ^ String.toString n ^ "\"") (rect [(n, "1")]))
+        ["", "a=\"1\" onload", "a b", "a>", "a/", "1a", "-a", ".a", "a\n", "\195\169"]
+      val () = List.app (fn n => valid ("name " ^ n) (rect [(n, "1")]))
+        ["_a", "xlink:href", "data-x.1", "A9"]
+
+      fun allowed i = i >= 32 orelse i = 9 orelse i = 10 orelse i = 13
+      fun every f = List.all (fn i =>
+          ((ignore (f ("a" ^ String.str (Char.chr i)) () : string); true)
+             handle S.Invalid _ => false) = allowed i)
+        (List.tabulate (256, fn i => i))
+      val () = Harness.check "control characters in text" (every (fn s => text (s, [])))
+      val () = Harness.check "control characters in an attribute"
+        (every (fn s => rect [("id", s)]))
+      val () = Harness.check "control characters in path data" (every (fn s => doc [S.Path s]))
+
+      val inf = Real.posInf
+      val () = invalid "fmtReal inf"  (fn () => S.fmtReal inf)
+      val () = invalid "fmtReal -inf" (fn () => S.fmtReal Real.negInf)
+      val () = invalid "fmtReal nan"  (fn () => S.fmtReal (inf - inf))
+      val () = invalid "a coordinate that is not finite"
+        (doc [S.Circle { cx = inf, cy = 0.0, r = 1.0, attrs = [] }])
+
+      val () = invalid "negative width"
+        (fn () => S.toString { width = ~5, height = 10, els = [] })
+      val () = invalid "negative height"
+        (fn () => S.toString { width = 5, height = ~1, els = [] })
+      val () = Harness.checkString "zero size"
+        (lines [svgOpen (0, 0), "</svg>"], S.toString { width = 0, height = 0, els = [] })
     in
       ()
     end

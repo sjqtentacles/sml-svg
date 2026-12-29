@@ -18,7 +18,7 @@ dependencies, and **deterministic** — byte-identical under both
 
 ## Status
 
-- 25 assertions, green on MLton and Poly/ML.
+- 65 assertions, green on MLton and Poly/ML.
 - Basis-library only; deterministic across compilers.
 - Vendors `sml-pretty` (Layout B), so the repo builds standalone.
 
@@ -88,6 +88,8 @@ datatype el =
 
 val toString : { width:int, height:int, els:el list } -> string
 val fmtReal  : real -> string
+
+exception Invalid of string
 ```
 
 - **Coordinates are `real`** and are rendered by `fmtReal`. Shapes
@@ -119,6 +121,14 @@ Svg.fmtReal 1.125  = "1.125"
 Attribute values escape `& < > "`; text content escapes `& < >`. So
 `Text { text = "a < b & c", ... }` becomes `a &lt; b &amp; c` and an attribute
 value `a"&<>b` becomes `a&quot;&amp;&lt;&gt;b`.
+
+### Invalid input
+
+`toString` raises `Invalid` rather than write a file that XML or SVG readers
+reject: a repeated attribute name on one element (geometry included), an
+attribute name outside ASCII `[A-Za-z_:][A-Za-z0-9_:.-]*`, a control character
+other than tab, newline and carriage return, an infinity or NaN, or a negative
+document size. `fmtReal` raises it for an infinity or NaN too.
 
 ## Build & test
 
