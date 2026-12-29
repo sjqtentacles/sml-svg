@@ -120,7 +120,9 @@ Svg.fmtReal 1.125  = "1.125"
 
 Attribute values escape `& < > "`; text content escapes `& < >`. So
 `Text { text = "a < b & c", ... }` becomes `a &lt; b &amp; c` and an attribute
-value `a"&<>b` becomes `a&quot;&amp;&lt;&gt;b`.
+value `a"&<>b` becomes `a&quot;&amp;&lt;&gt;b`. A carriage return, and in
+attribute values a tab or newline too, is written as a character reference
+(`&#13;`, `&#9;`, `&#10;`), because XML readers would otherwise change it.
 
 ### Invalid input
 
