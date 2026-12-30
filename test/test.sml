@@ -243,6 +243,17 @@ struct
         (every (fn s => rect [("id", s)]))
       val () = Harness.check "control characters in path data" (every (fn s => doc [S.Path s]))
 
+      (* a reader turns CR into LF, and any of the three into a space in an
+         attribute value, unless they are character references *)
+      val () = Harness.checkString "tab, LF and CR in text and attributes"
+        (lines [ svgOpen (10, 10)
+               , "  <text x=\"0.0\" y=\"0.0\" data-x=\"a&#9;b&#10;c&#13;&#10;d\">a\tb\nc&#13;\nd</text>"
+               , "  <path d=\"M0 0&#10;L1 1\"/>"
+               , "</svg>" ],
+         doc [ S.Text { x = 0.0, y = 0.0, text = "a\tb\nc\r\nd"
+                      , attrs = [("data-x", "a\tb\nc\r\nd")] }
+             , S.Path "M0 0\nL1 1" ] ())
+
       val inf = Real.posInf
       val () = invalid "fmtReal inf"  (fn () => S.fmtReal inf)
       val () = invalid "fmtReal -inf" (fn () => S.fmtReal Real.negInf)
