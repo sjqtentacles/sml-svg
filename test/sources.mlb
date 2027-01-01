@@ -5,6 +5,7 @@ $(SML_LIB)/basis/basis.mlb
 ../src/svg.mlb
 
 harness.sml
+features.sml
 test.sml
 entry.sml
 main.sml
